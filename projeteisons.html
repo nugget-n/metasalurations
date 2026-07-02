@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Meu Planejador de Metas</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI,sans-serif;
+}
+
+body{
+background:#fff;
+color:#444;
+}
+
+header{
+
+background:#ffd8e6;
+padding:25px;
+text-align:center;
+font-size:28px;
+font-weight:bold;
+color:#b4005b;
+box-shadow:0 3px 10px rgba(0,0,0,.08);
+
+}
+
+.tabs{
+
+display:flex;
+justify-content:center;
+background:#ffeaf2;
+padding:10px;
+gap:10px;
+flex-wrap:wrap;
+
+}
+
+button.tab{
+
+border:none;
+background:white;
+padding:12px 25px;
+border-radius:10px;
+cursor:pointer;
+font-size:16px;
+transition:.3s;
+
+}
+
+button.tab:hover{
+
+background:#ffd8e6;
+
+}
+
+button.active{
+
+background:#ffb6cf;
+color:white;
+
+}
+
+.container{
+
+max-width:900px;
+margin:auto;
+padding:25px;
+
+}
+
+.page{
+
+display:none;
+
+}
+
+.page.active{
+
+display:block;
+
+}
+
+.card{
+
+background:white;
+padding:20px;
+margin-top:20px;
+border-radius:15px;
+box-shadow:0 5px 15px rgba(0,0,0,.08);
+
+}
+
+input{
+
+width:100%;
+padding:12px;
+margin-top:10px;
+border-radius:8px;
+border:1px solid #ffd3e3;
+
+}
+
+button.add{
+
+margin-top:15px;
+background:#ff8fb7;
+color:white;
+padding:12px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+width:100%;
+
+}
+
+.item{
+
+margin-top:15px;
+padding:15px;
+border-radius:10px;
+background:#fff5f8;
+border-left:6px solid #ff8fb7;
+
+}
+
+.progress{
+
+height:18px;
+background:#eee;
+border-radius:50px;
+overflow:hidden;
+margin-top:10px;
+
+}
+
+.progress div{
+
+height:100%;
+background:#ff72aa;
+width:0%;
+
+}
+
+.small{
+
+font-size:14px;
+margin-top:8px;
+color:#666;
+
+}
+
+h2{
+
+color:#c50064;
+
+}
+
+.delete{
+
+background:#ff5d8f;
+padding:8px 15px;
+margin-top:10px;
+border:none;
+color:white;
+border-radius:8px;
+cursor:pointer;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+🌸 Meu Planejador de Metas
+</header>
+
+<div class="tabs">
+
+<button class="tab active" onclick="showTab('pessoal',this)">Metas Pessoais</button>
+<button class="tab" onclick="showTab('diaria',this)">Metas Diárias</button>
+<button class="tab" onclick="showTab('financeira',this)">Metas Financeiras</button>
+
+</div>
+
+<div class="container">
+
+<div id="pessoal" class="page active">
+
+<div class="card">
+
+<h2>Nova Meta Pessoal</h2>
+
+<input id="pNome" placeholder="Meta">
+
+<input id="pMotivacao" placeholder="Mensagem de motivação">
+
+<input id="pData" type="date">
+
+<button class="add" onclick="novaMetaPessoal()">Adicionar</button>
+
+<div id="listaPessoal"></div>
+
+</div>
+
+</div>
+
+<div id="diaria" class="page">
+
+<div class="card">
+
+<h2>Nova Meta Diária</h2>
+
+<input id="dNome" placeholder="Meta">
+
+<input id="dMotivacao" placeholder="Mensagem de motivação">
+
+<button class="add" onclick="novaMetaDiaria()">Adicionar</button>
+
+<div id="listaDiaria"></div>
+
+</div>
+
+</div>
+
+<div id="financeira" class="page">
+
+<div class="card">
+
+<h2>Nova Meta Financeira</h2>
+
+<input id="fNome" placeholder="Meta">
+
+<input id="fObjetivo" type="number" placeholder="Valor objetivo">
+
+<input id="fAtual" type="number" placeholder="Valor acumulado">
+
+<input id="fData" type="date">
+
+<input id="fMotivacao" placeholder="Mensagem de motivação">
+
+<button class="add" onclick="novaMetaFinanceira()">Adicionar</button>
+
+<div id="listaFinanceira"></div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let pessoais=JSON.parse(localStorage.getItem("pessoais"))||[];
+let diarias=JSON.parse(localStorage.getItem("diarias"))||[];
+let financeiras=JSON.parse(localStorage.getItem("financeiras"))||[];
+
+function salvar(){
+
+let pessoais = JSON.parse(localStorage.getItem("pessoais")) || [];
+let diarias = JSON.parse(localStorage.getItem("diarias")) || [];
+let financeiras = JSON.parse(localStorage.getItem("financeiras")) || [];
+
+verificarNovoDia();
+
+}
+
+function showTab(id,btn){
+
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+
+document.getElementById(id).classList.add("active");
+btn.classList.add("active");
+
+}
+
+function restante(data){
+
+let hoje=new Date();
+
+let limite=new Date(data);
+
+let diff=limite-hoje;
+
+if(diff<0)return "Prazo encerrado";
+
+let dias=Math.ceil(diff/(1000*60*60*24));
+
+return dias+" dias restantes";
+
+}
+
+function novaMetaPessoal(){
+
+pessoais.push({
+
+nome:pNome.value,
+mot:pMotivacao.value,
+data:pData.value
+
+});
+
+salvar();
+
+render();
+
+}
+function novaMetaDiaria(){
+
+    if(!dNome.value.trim()) return;
+
+    diarias.push({
+        nome: dNome.value,
+        mot: dMotivacao.value,
+        concluida:false
+    });
+
+    dNome.value="";
+    dMotivacao.value="";
+
+    salvar();
+    render();
+
+}
+
+function novaMetaFinanceira(){
+
+financeiras.push({
+
+nome:fNome.value,
+objetivo:Number(fObjetivo.value),
+atual:Number(fAtual.value),
+data:fData.value,
+mot:fMotivacao.value
+
+});
+
+salvar();
+
+render();
+
+}
+
+function apagar(lista,i){
+
+lista.splice(i,1);
+
+salvar();
+
+render();
+
+}
+
+function toggleDiaria(i){
+
+    diarias[i].concluida = !diarias[i].concluida;
+
+    salvar();
+
+    render();
+
+}
+
+function verificarNovoDia(){
+
+    const hoje = new Date().toLocaleDateString();
+
+    let ultimoDia = localStorage.getItem("ultimoDia");
+
+    if(ultimoDia !== hoje){
+
+        diarias.forEach(meta=>meta.concluida=false);
+
+        localStorage.setItem("ultimoDia",hoje);
+
+        salvar();
+
+    }
+
+}
+
+function render(){
+
+listaPessoal.innerHTML="";
+
+pessoais.forEach((m,i)=>{
+
+listaPessoal.innerHTML+=`
+
+<div class="item">
+
+<b>${m.nome}</b>
+
+<div class="small">${m.mot}</div>
+
+<div class="small">📅 ${m.data}</div>
+
+<div class="small">⏳ ${restante(m.data)}</div>
+
+<button class="delete" onclick="apagar(pessoais,${i})">Excluir</button>
+
+</div>
+
+`;
+
+});
+
+listaDiaria.innerHTML="";
+
+diarias.forEach((m,i)=>{
+
+listaDiaria.innerHTML += `
+
+<div class="item">
+
+<label style="display:flex;align-items:center;gap:12px;cursor:pointer;">
+
+<input
+type="checkbox"
+${m.concluida ? "checked" : ""}
+onchange="toggleDiaria(${i})"
+style="width:22px;height:22px;">
+
+<div>
+
+<b style="
+text-decoration:${m.concluida?"line-through":"none"};
+color:${m.concluida?"#999":"#444"};
+">
+
+${m.nome}
+
+</b>
+
+<div class="small">${m.mot}</div>
+
+</div>
+
+</label>
+
+<button class="delete" onclick="apagar(diarias,${i})">
+
+Excluir
+
+</button>
+
+</div>
+
+`;
+
+});
+
+listaFinanceira.innerHTML="";
+
+financeiras.forEach((m,i)=>{
+
+let porcentagem=Math.min((m.atual/m.objetivo)*100,100).toFixed(1);
+
+listaFinanceira.innerHTML+=`
+
+<div class="item">
+
+<b>${m.nome}</b>
+
+<div class="small">Objetivo: R$ ${m.objetivo}</div>
+
+<div class="small">Acumulado: R$ ${m.atual}</div>
+
+<div class="progress">
+
+<div style="width:${porcentagem}%"></div>
+
+</div>
+
+<div class="small">${porcentagem}% concluído</div>
+
+<div class="small">${m.mot}</div>
+
+<div class="small">⏳ ${restante(m.data)}</div>
+
+<button class="delete" onclick="apagar(financeiras,${i})">Excluir</button>
+
+</div>
+
+`;
+
+});
+
+}
+
+render();
+
+</script>
+
+</body>
+</html>
